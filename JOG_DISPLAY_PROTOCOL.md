@@ -240,15 +240,18 @@ inner height 0.5 × outer. Builders in
 | 3 | **`0x0a` on air**, **`0x08` off air**, **`0x1a` touched** | **bit 1 = ON AIR**: the jog screen is bright while set and dimmed while clear. rekordbox follows the channel fader (set while it is above 0), whether or not the deck plays. (An earlier note "pulses with the beat" was wrong.) **bit 4 = platter touched**: rekordbox sets it while the hand on the platter holds the record. The unit draws the playhead marker red and the platter undimmed while it is set. |
 | 4 | **`0x11` ring lit**, **`0x10` ring dark** | **bit 0 = jog ring light**: the jog CPU's LED task (`route_hid` → `task_led` in `LCD_M`) lights the ring at the user brightness while it is set. rekordbox toggles it to blink the ring near the end of a track: ~1 s per step with 20–25 s left, ~0.2 s in the last second (decoded5 166–172 s). It sends no other message for the warning. (An earlier note "`0x10` while touched" was wrong.) |
 | 5 | **bit 7 = MASTER**, **bits 4–5 = SYNC** | **bit 7 = master deck**: set on exactly one deck. The unit shows the MASTER icon (bottom right) on that deck and draws the **phase meter** under the waveform of the other decks, against the master's beat grid. With the bit on two decks no phase meter shows. rekordbox moves it when another deck takes master and keeps it on a master at rest. **bits 4–5 = SYNC**: any non-zero value shows the SYNC icon (bottom left); `0x10` works. The firmware reads them as one 2-bit field; values 2/3 not tried. (An earlier note "playing" was wrong.) |
-| 9 | **`0xb4` track loaded**, `0x10` none | track-loaded flag |
+| 9 | **`0xb4` track loaded**, `0x10` none, **`0xbc` loop fields valid** | track-loaded flag. **bit 3 = loop fields valid** (bytes 10, 25–30): the jog CPU ignores them while it is clear. rekordbox sets it with the first loop and keeps it. |
+| 10 | **loop label index** | the jog CPU's label table (`LCD_M` `1c21af1c`): `01` `--`, `03` 1/128, `04` 1/64, `05` 1/32, `06` 1/16, `07` 1/8, `08` 1/4, `09` 1/3, `0a` 1/2, `0b` 3/4, `0c` 1, `0d` 2, `0e` 4 … `15` 512; `00`/`02`/`16` empty. While a loop runs the deck view shows it in place of the time readout. rekordbox: `0d` for a 2-beat loop, `0a` 1/2, `08` 1/4, `06` 1/16 (decoded4); `00` once the loop is left. `--` suits a manual loop that is no beat size. |
 | 11–14 | 4-byte time | **elapsed position**: `min, sec, ms (u16 LE)`, e.g. `00 09 84 01` = 0:09.388. Drives the time display and the spinning platter. |
 | 15–18 | 4-byte time | **track length**, same format (e.g. `03 31 c9 00` = 3:49.201). |
 | 21–22 | u16 LE | BPM `(tenths << 12) \| whole` (copy in 38–39); from capture |
 | 23–24 | s16 LE | pitch in 0.01 % units; from capture |
+| 25–27 | u24 LE | **loop in, ms**; **bit 7 of byte 27 = loop off** (a left loop keeps both points). No loop: `00 00 80`. The deck view draws the running loop over the beat grid. |
+| 28–30 | u24 LE | **loop out, ms** (e.g. decoded4 121.7 s: LOOP IN 9149 ms, LOOP OUT 10019 ms = 2 beats at 138 BPM → `bd 23 00 23 27 00`, byte 10 `0d`). |
 | 31–33 | u24 LE | **CUE point, ms** |
 | 55–57 | u24 LE | **active cue, ms** |
 | 58 | `01` cue set, `03` hot cue, `00` none | **cue flags** |
-| others | change with loops/jog | markers / loop points |
+| others | | unknown |
 
 **Time format correction (confirmed on the unit):** an earlier reading of bytes
 11–13 as "24-bit BE, 1/256 s" was wrong. It put the 1/256 fraction into the ms
@@ -279,9 +282,9 @@ smoothly spinning platter during playback, the `0x2C` colour scheme (§4), the `
 (`0x21` byte 4 bit 0, end-of-track blink), `03 01`
 fader-position sync (§3), the BEAT FX screen name/beat/BPM (`0a`/`0b`/`0c`, §3),
 and the MASTER bit with the phase meter and the SYNC icon (`0x21` byte 5 bit 7,
-bits 4–5).
+bits 4–5), and the loop (`0x21` byte 9 bit 3, byte 10 label, bytes 25–30).
 
-**Still open:** the `0x2D` entry fields, the remaining marker/loop bytes, and the
+**Still open:** the `0x2D` entry fields, the remaining marker bytes, and the
 meaning of the BPM/pitch bytes on screen (sent per the capture, not checked by eye).
 Use byte 2 bit 1 for paused; byte 5 bit 7 is the master deck, not "playing".
 
