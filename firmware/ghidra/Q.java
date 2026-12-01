@@ -217,7 +217,11 @@ public class Q extends GhidraScript {
     void dis(Address ad, int n) {
         Listing l = currentProgram.getListing();
         CodeUnit cu = l.getCodeUnitContaining(ad);
-        if (cu == null) { disassemble(ad); cu = l.getCodeUnitAt(ad); }
+        if (cu == null || (cu instanceof Data && !((Data) cu).isDefined())) {
+            Address end = ad.add(2L * n + 2);
+            l.clearCodeUnits(ad, end, false);
+            disassemble(ad); cu = l.getCodeUnitAt(ad);
+        }
         for (int i = 0; i < n && cu != null; i++) {
             String ref = "";
             for (Reference r : cu.getReferencesFrom()) ref += " ->" + r.getToAddress() + (getSymbolAt(r.getToAddress()) != null ? "(" + getSymbolAt(r.getToAddress()).getName() + ")" : "");

@@ -66,10 +66,10 @@ Multi-byte integers are **little-endian**.
 
 | p[] | Field |
 |---|---|
-| 2 | flag bits 0x10, 0x08, 0x02, 0x01 → deck-state words [1]–[4]; [4] (0x01, SLIP) picks the red background in `gui_draw_deck` |
+| 2 | flag bits 0x10, 0x08, 0x02, 0x01 → deck-state words [1]–[4]; [1]/[2] (0x10/0x08) = deck view layout `[2]<<1 | [1]` passed by `task_gui` to `gui_draw_deck` (0x18 → layout 3, waveform + beat ruler) **[verified]**; [4] (0x01, SLIP) picks the red background in `gui_draw_deck` |
 | 3 | flag bits 0x10, 0x08, 0x02 → words [5]–[7]; [7] (0x02, ON AIR) picks the bright background; [5] (0x10, touched) and [3] (p[2] 0x02, paused) pick the red playhead marker in `1c209028` (SLIP marker wins), and paused without touched picks the dimmed platter — **[verified on the unit]** |
 | 4 | bits 4–6 → deck_state 0x44 = **tempo range index + 1** (only when p[9] & 0x10); `gui_draw_deck` draws image 0x49–0x4c for index 0–3 = ±6/±10/±16/WIDE — **[verified on the unit]**. (An old note that 0x21 makes the platter spin nonstop was wrong.) bit 0 = jog ring light (`task_led`). |
-| 5 | bit7 → word [8]: MASTER icon (x 223); bits 4–5 → word [9]: SYNC icon (x 41, y 191), any non-zero — **[verified on the unit]** |
+| 5 | bit7 → word [8]: MASTER icon (x 223) only — no phase meter; bits 4–5 → word [9]: SYNC icon (x 41, y 191), any non-zero — **[verified on the unit]** |
 | 9 | *validity mask*: 0x80 times, 0x20 BPM, 0x10 tempo, 0x08 position/length, 0x04 extra position |
 | 10 | 0–22 index (key or similar) |
 | 11 | bit7 flag, bits 0–6 elapsed minutes |
@@ -131,10 +131,12 @@ when no artwork has been sent, a built-in default image is drawn.
 
 ### 4.5 `0x2F '/'` **beat grid** → `beatgrid_publish`
 
-Same framing as `0x2B`: packet 1 has a u16 at `p[6-7]` (size or count, not yet resolved), then data from `p[8]`.
-The GUI reads the stored blob as `u32 count` (must be ≥5) + `u32` entries, each with a 24-bit position in ms plus 8 flag
-bits (beat-in-bar), max buffer 0x2584 bytes (~2400 beats) **[inferred]**. Whether the host sends the `count` word itself
-or the firmware writes it is not yet checked. The GUI interpolates the current beat/phase from it.
+Packet 1: `p[6-7]` = **beat count** (u16 LE), `p[8..63]` = beats 1–14. Packet n ≥ 2: `p[6..63]` = 58 bytes at beat-data
+offset `58n − 60` (as `0x2B`). Each beat = `beat-in-bar` (1–4) + position ms (u24 LE); the GUI keeps them as u32 with
+the beat-in-bar in the top byte, count first, max buffer 0x2584 bytes (~2400 beats). **[verified on the unit]**
+`gui_draw_deck` layouts 1 and 3 (`0x21` p[2] bits 4/3) draw the **beat ruler** from it: background image 0x7f at
+(0, 0x91), tick image 0x7e every 2.75 px per beat at y 0x95, scrolling with the deck's own position, loop overlay
+from the loop fields; needs ≥ 5 beats. The ruler only ever uses the deck's own grid (no master-relative phase).
 
 ### 4.6 `0x2D '-'` cue list (single packet)
 
