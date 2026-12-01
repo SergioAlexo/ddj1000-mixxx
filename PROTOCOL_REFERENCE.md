@@ -214,14 +214,15 @@ Sent only for decks 1 and 2 in the captures (never 3/4). Example, deck 1:
 | 1 | `21` | type | confirmed |
 | 2 | `1a` `18` `19` `1b` `00` | bit 0 = SLIP (red screen), bit 1 = paused (dimmed platter), bits 3–4 always set except in an all-zero frame | confirmed (bits 0–1), unknown (rest) |
 | 3 | `08` `0a` `18` `1a` `00` | bit 1 = ON AIR (bright screen) | confirmed (bit 1) |
-| | | **bit 4** (`18`/`1a`, ~500 frames) | unknown |
+| | | **bit 4** (`18`/`1a`, ~500 frames): set while the platter is touched and holding the deck (toggles with the paused bit during scratches) | capture |
 | 4 | `11` `10` `21` | bit 0 = jog ring light | confirmed (bit 0) |
 | | | **bit 5** (`21`, 50 frames) | unknown |
-| 5 | `01` `81` `80` `00` | bit 7 labelled "playing", but stays set on a still deck — unreliable | capture |
+| 5 | `01` `81` `80` `00` | bit 7 = MASTER deck: one deck at a time; MASTER icon + phase meter on the other decks | confirmed |
+| | | bits 4–5 = SYNC (2-bit field in firmware; non-zero shows the SYNC icon, `0x10` used). Never set in the captures (no SYNC press) | confirmed (`0x10`) |
 | | | **bit 0** | unknown |
 | 6–8 | `00` | — | zero |
 | 9 | `b4` `bc` `10` `b6` `12` | `b4` = track loaded, `10` = no track | confirmed (b4/10) |
-| | | **bit 3** (`bc`, ~11 000 frames), **bit 1** (`b6`, `12`) | unknown |
+| | | **bit 3** (`bc`, ~11 000 frames): turns on with the first loop and stays on; **bit 1** (`b6`, `12`): short pulses while a track loads | capture |
 | 10 | `00` `0d` `06` `0a` `08` | `0d` appears exactly when bytes 25–30 hold an active loop → probably loop state | capture |
 | 11–14 | — | elapsed position: min, sec, ms (u16 LE) | confirmed |
 | | | byte 11 = `80` in 14 frames: sign bit (position before track start?) | unknown |
@@ -238,8 +239,8 @@ Sent only for decks 1 and 2 in the captures (never 3/4). Example, deck 1:
 | 55–57 | — | active cue, u24 LE ms | confirmed |
 | 58 | `01` `00` `03` | cue flags: `01` cue set, `03` hot cue, `00` none | confirmed |
 | 59 | `00` `16` `24` | `16` = rekordbox default hot-cue green → probably active hot-cue colour | capture |
-| 60 | 15 values (`02` `10` `06` `08` `0f` …) | changes with track/position | unknown |
-| 61 | `0d` `0e` `00` `11` `0f` … | mostly `0d` | unknown |
+| 60 | 15 values (`02` `10` `06` `08` `0f` …) | key, 1–24 (+ bit 7 flag); constant per track | capture |
+| 61 | `0d` `0e` `00` `11` `0f` … | key shift, `0d` = none (1–25 → −12…+12) | capture |
 | 62–63 | `00` | — | zero |
 
 ### 3.3 `0x2B` — artwork
@@ -340,9 +341,9 @@ each jog, press SLIP, change decks one at a time.
 
 **Unknown bytes in known messages**
 
-- `0x21`: byte 2 bits 3–4, byte 3 bit 4, byte 4 bit 5, byte 5 bits 0 and 7,
-  byte 9 bits 1 and 3, byte 10, byte 11 bit 7, bytes 25–30 (loop?), byte 59
-  (cue colour?), bytes 60–61.
+- `0x21`: byte 2 bits 3–4, byte 4 bit 5, byte 5 bit 0, byte 10, byte 11
+  bit 7, bytes 25–30 (loop?), byte 59 (cue colour?); byte 3 bit 4, byte 9
+  bits 1 and 3 and bytes 60–61 are read from captures only.
 - `0x2C` flag bits 0–5.
 - `0x30` slot byte 0.
 - SysEx `50 01` / `03 01` second byte, handshake tag5, `00 0C` bytes 17–18,

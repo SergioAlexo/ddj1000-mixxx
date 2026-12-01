@@ -236,7 +236,7 @@ inner height 0.5 × outer. Builders in
 | 2 | `0x18` normal, **`0x19` SLIP**, **`0x1a` paused**, **`0x1b` SLIP + paused** | **bit 0 = SLIP on**: the unit draws the jog screen red (rekordbox sets it for as long as SLIP is on). **bit 1 = deck paused/at rest**: the unit dims the platter. rekordbox sends `0x1a` while stopped and during the brake to a stop, `0x18` while playing (also during a CUE preview from pause). |
 | 3 | **`0x0a` on air**, **`0x08` off air** | **bit 1 = ON AIR**: the jog screen is bright while set and dimmed while clear. rekordbox follows the channel fader (set while it is above 0), whether or not the deck plays. (An earlier note "pulses with the beat" was wrong.) |
 | 4 | **`0x11` ring lit**, **`0x10` ring dark** | **bit 0 = jog ring light**: the jog CPU's LED task (`route_hid` → `task_led` in `LCD_M`) lights the ring at the user brightness while it is set. rekordbox toggles it to blink the ring near the end of a track: ~1 s per step with 20–25 s left, ~0.2 s in the last second (decoded5 166–172 s). It sends no other message for the warning. (An earlier note "`0x10` while touched" was wrong.) |
-| 5 | bit 7 | **playing** (bit 7 set = playing) |
+| 5 | **bit 7 = MASTER**, **bits 4–5 = SYNC** | **bit 7 = master deck**: set on exactly one deck. The unit shows the MASTER icon (bottom right) on that deck and draws the **phase meter** under the waveform of the other decks, against the master's beat grid. With the bit on two decks no phase meter shows. rekordbox moves it when another deck takes master and keeps it on a master at rest. **bits 4–5 = SYNC**: any non-zero value shows the SYNC icon (bottom left); `0x10` works. The firmware reads them as one 2-bit field; values 2/3 not tried. (An earlier note "playing" was wrong.) |
 | 9 | **`0xb4` track loaded**, `0x10` none | track-loaded flag |
 | 11–14 | 4-byte time | **elapsed position**: `min, sec, ms (u16 LE)`, e.g. `00 09 84 01` = 0:09.388. Drives the time display and the spinning platter. |
 | 15–18 | 4-byte time | **track length**, same format (e.g. `03 31 c9 00` = 3:49.201). |
@@ -274,12 +274,13 @@ the CUE marker (`0x21` bytes 31–33/55–58 + `0x30` hot-cue list + `0x2D`), a
 smoothly spinning platter during playback, the `0x2C` colour scheme (§4), the `0x21` "no track" view (byte 9 =
 `0x10`), the ON AIR brightness bit (`0x21` byte 3 bit 1), the jog ring light
 (`0x21` byte 4 bit 0, end-of-track blink), `03 01`
-fader-position sync (§3), and the BEAT FX screen name/beat/BPM (`0a`/`0b`/`0c`, §3).
+fader-position sync (§3), the BEAT FX screen name/beat/BPM (`0a`/`0b`/`0c`, §3),
+and the MASTER bit with the phase meter and the SYNC icon (`0x21` byte 5 bit 7,
+bits 4–5).
 
 **Still open:** the `0x2D` entry fields, the remaining marker/loop bytes, and the
 meaning of the BPM/pitch bytes on screen (sent per the capture, not checked by eye).
-Byte 5 bit 7 is not simply "playing": it stayed set through a 4-minute still deck
-in the capture; use byte 2 bit 1 for paused.
+Use byte 2 bit 1 for paused; byte 5 bit 7 is the master deck, not "playing".
 
 **Decks 3/4 and empty decks (confirmed on the unit).** rekordbox sends **no** `0x21`
 for decks 3/4 in any capture, and for an empty deck only about one frame per
