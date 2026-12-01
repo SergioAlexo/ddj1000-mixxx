@@ -212,9 +212,8 @@ Sent only for decks 1 and 2 in the captures (never 3/4). Example, deck 1:
 |---|---|---|---|
 | 0 | `10`, `20` | deck | confirmed |
 | 1 | `21` | type | confirmed |
-| 2 | `1a` `18` `19` `1b` `00` | bit 0 = SLIP (red screen), bit 1 = paused (dimmed platter), bits 3–4 always set except in an all-zero frame | confirmed (bits 0–1), unknown (rest) |
-| 3 | `08` `0a` `18` `1a` `00` | bit 1 = ON AIR (bright screen) | confirmed (bit 1) |
-| | | **bit 4** (`18`/`1a`, ~500 frames): set while the platter is touched and holding the deck (toggles with the paused bit during scratches) | capture |
+| 2 | `1a` `18` `19` `1b` `00` | bit 0 = SLIP (red screen), bit 1 = paused (dimmed platter, red playhead marker), bits 3–4 always set except in an all-zero frame | confirmed (bits 0–1), unknown (rest) |
+| 3 | `08` `0a` `18` `1a` `00` | bit 1 = ON AIR (bright screen); bit 4 = platter touched and holding the deck (red playhead marker, undimmed platter; toggles with the paused bit during scratches) | confirmed (bits 1, 4) |
 | 4 | `11` `10` `21` | bit 0 = jog ring light | confirmed (bit 0) |
 | | | **bit 5** (`21`, 50 frames) | unknown |
 | 5 | `01` `81` `80` `00` | bit 7 = MASTER deck: one deck at a time; MASTER icon + phase meter on the other decks | confirmed |

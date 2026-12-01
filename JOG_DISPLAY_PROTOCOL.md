@@ -233,8 +233,8 @@ inner height 0.5 × outer. Builders in
 
 | byte | value | meaning |
 |---|---|---|
-| 2 | `0x18` normal, **`0x19` SLIP**, **`0x1a` paused**, **`0x1b` SLIP + paused** | **bit 0 = SLIP on**: the unit draws the jog screen red (rekordbox sets it for as long as SLIP is on). **bit 1 = deck paused/at rest**: the unit dims the platter. rekordbox sends `0x1a` while stopped and during the brake to a stop, `0x18` while playing (also during a CUE preview from pause). |
-| 3 | **`0x0a` on air**, **`0x08` off air** | **bit 1 = ON AIR**: the jog screen is bright while set and dimmed while clear. rekordbox follows the channel fader (set while it is above 0), whether or not the deck plays. (An earlier note "pulses with the beat" was wrong.) |
+| 2 | `0x18` normal, **`0x19` SLIP**, **`0x1a` paused**, **`0x1b` SLIP + paused** | **bit 0 = SLIP on**: the unit draws the jog screen red (rekordbox sets it for as long as SLIP is on). **bit 1 = deck paused/at rest**: the unit dims the platter and draws the playhead marker red (as for byte 3 bit 4). rekordbox sends `0x1a` while stopped and during the brake to a stop, `0x18` while playing (also during a CUE preview from pause). |
+| 3 | **`0x0a` on air**, **`0x08` off air**, **`0x1a` touched** | **bit 1 = ON AIR**: the jog screen is bright while set and dimmed while clear. rekordbox follows the channel fader (set while it is above 0), whether or not the deck plays. (An earlier note "pulses with the beat" was wrong.) **bit 4 = platter touched**: rekordbox sets it while the hand on the platter holds the record. The unit draws the playhead marker red and the platter undimmed while it is set. |
 | 4 | **`0x11` ring lit**, **`0x10` ring dark** | **bit 0 = jog ring light**: the jog CPU's LED task (`route_hid` → `task_led` in `LCD_M`) lights the ring at the user brightness while it is set. rekordbox toggles it to blink the ring near the end of a track: ~1 s per step with 20–25 s left, ~0.2 s in the last second (decoded5 166–172 s). It sends no other message for the warning. (An earlier note "`0x10` while touched" was wrong.) |
 | 5 | **bit 7 = MASTER**, **bits 4–5 = SYNC** | **bit 7 = master deck**: set on exactly one deck. The unit shows the MASTER icon (bottom right) on that deck and draws the **phase meter** under the waveform of the other decks, against the master's beat grid. With the bit on two decks no phase meter shows. rekordbox moves it when another deck takes master and keeps it on a master at rest. **bits 4–5 = SYNC**: any non-zero value shows the SYNC icon (bottom left); `0x10` works. The firmware reads them as one 2-bit field; values 2/3 not tried. (An earlier note "playing" was wrong.) |
 | 9 | **`0xb4` track loaded**, `0x10` none | track-loaded flag |
@@ -387,6 +387,14 @@ not-loaded view. Non-obvious things that had to be right:
 - **Red SLIP screen = `0x21` byte 2 bit 0** (§4). The HID mapping reads
   `slip_enabled` and holds the bit ~150 ms after it goes off, so the 50 ms
   slip-return gap does not flash the screen. Confirmed on the unit.
+- **Playhead marker colour = `0x21` byte 2 bit 1 and byte 3 bit 4** (§4). The
+  jog CPU's deck view (`LCD_M` `1c209028`) picks the marker image: SLIP →
+  SLIP marker; paused **or** touched → red; otherwise white. It dims the
+  platter only when paused and not touched. So a white marker on a stopped deck
+  means not sending the paused bit (losing the dimmed platter). The Mixxx
+  mappings do this, and set the touched bit while the jog holds the record in
+  vinyl mode (shared from the MIDI to the HID mapping through
+  `[ControllerShared],jog_touch_1..4`). Confirmed on the unit.
 - **Jog brightness = ON AIR, `0x21` byte 3 bit 1** (§4). Always sending `0x0a`
   keeps the screen bright all the time. The HID mapping sets the bit while the
   channel `volume` is above 0 and the crossfader does not fully cut the deck's

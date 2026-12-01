@@ -67,7 +67,7 @@ Multi-byte integers are **little-endian**.
 | p[] | Field |
 |---|---|
 | 2 | flag bits 0x10, 0x08, 0x02, 0x01 → deck-state words [1]–[4]; [4] (0x01, SLIP) picks the red background in `gui_draw_deck` |
-| 3 | flag bits 0x10, 0x08, 0x02 → words [5]–[7]; [7] (0x02, ON AIR) picks the bright background |
+| 3 | flag bits 0x10, 0x08, 0x02 → words [5]–[7]; [7] (0x02, ON AIR) picks the bright background; [5] (0x10, touched) and [3] (p[2] 0x02, paused) pick the red playhead marker in `1c209028` (SLIP marker wins), and paused without touched picks the dimmed platter — **[verified on the unit]** |
 | 4 | bits 4–6: guessed as tempo-range index + 1 — **wrong as such**: rekordbox sends 0x21 only in the first frames after start-up (all captures), then 0x11; sending 0x21 continuously makes the jog-screen platter spin nonstop. Keep 0x11. |
 | 5 | bit7 → word [8]: MASTER icon (x 223); bits 4–5 → word [9]: SYNC icon (x 41, y 191), any non-zero — **[verified on the unit]** |
 | 9 | *validity mask*: 0x80 times, 0x20 BPM, 0x10 tempo, 0x08 position/length, 0x04 extra position |
