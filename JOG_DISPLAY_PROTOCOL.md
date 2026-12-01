@@ -45,9 +45,11 @@ live only in HID performance mode, which the §3 handshake unlocks.
    arms the unit identically.
 3. **Handshake** (§3): `0x12` → `0x13` → `0x14` → `0x15`. On accept, the HID input
    head flips `00 00` → `00 20` (performance mode).
-4. **Leave the logo.** Replay rekordbox's post-handshake MIDI init burst (~413
-   short messages on channels `0x90`–`0x9F`), which takes the jog off the idle
-   Pioneer logo into the deck view.
+4. **Leave the logo.** Send the MIDI note **`9F 40 7F`**. It alone takes the jog
+   off the idle Pioneer logo into the deck view. rekordbox sends it in its
+   ~413-message post-handshake burst (pads, LEDs, `9F 40`–`4E`, `BF 41`–`4A`,
+   FX SysEx); bisecting that burst on the unit left only this message. The rest
+   is not needed, and replaying it overwrites the host's own pad colours.
 5. **Render.** Send a real beat grid (`0x2F`), artwork (`0x2B`), a playing status
    (`0x21`), then the `0x2C` waveform. A real beat grid is required — it is the
    waveform's time axis; an empty one is not enough.
@@ -162,8 +164,9 @@ F0 00 40 05 00 00 02 00 00  00 0C  00 00 a b c d 00 00                F7   BPM
   CH2; deck 1 played at ~134 while the screen stayed 120.00, then deck 2 loaded
   and `0c` went to 121.80 within 25 ms). An empty deck is sent as **120.00**.
   rekordbox sends `0b` + `0c` together, beat first, on every change.
-- Works in plain MIDI mode as well. The jog init burst contains one
-  `0a`/`0b`/`0c` set (LOW CUT ECHO, 1, 120.00), so resend all three after it.
+- Works in plain MIDI mode as well. rekordbox's start-up burst contains one
+  `0a`/`0b`/`0c` set (LOW CUT ECHO, 1, 120.00); whoever replays it must resend
+  all three after it.
 - Our Mixxx mapping uses the CH SELECT deck; for MASTER/MIC/SAMPLER it uses the
   sync leader, else the first playing deck (rekordbox's choice there is not
   captured).
@@ -387,6 +390,11 @@ not-loaded view. Non-obvious things that had to be right:
 - **Red SLIP screen = `0x21` byte 2 bit 0** (§4). The HID mapping reads
   `slip_enabled` and holds the bit ~150 ms after it goes off, so the 50 ms
   slip-return gap does not flash the screen. Confirmed on the unit.
+- **Leaving the logo = `9F 40 7F`** (§2 step 4). Found by replaying parts of
+  rekordbox's post-handshake burst after the `0x15` accept: the `0x9F`/`0xBF`
+  /`0x96`/level-meter group works, `BF 41`–`4A` alone does not, `9F 40`–`4E`
+  does, and `9F 40 7F` alone does. The Mixxx mapping sends only that message.
+  Confirmed on the unit.
 - **Playhead marker colour = `0x21` byte 2 bit 1 and byte 3 bit 4** (§4). The
   jog CPU's deck view (`LCD_M` `1c209028`) picks the marker image: SLIP →
   SLIP marker; paused **or** touched → red; otherwise white. It dims the

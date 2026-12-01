@@ -125,6 +125,11 @@ block = <tag> <blocklen = 2 + datalen> <data>
 | Meaning of tag5 (fixed block; firmware only checks it against itself) | unknown |
 | Any other `11`/`15` second byte than `02` (never seen) | unknown |
 
+After the `15` accept the jog screens stay on the Pioneer logo until the host
+sends the short MIDI note **`9F 40 7F`**, which switches them to the deck view
+(confirmed; rekordbox sends it in its start-up burst, and nothing else in that
+burst is needed for it).
+
 ### 2.4 `00 0A` — BEAT FX effect name
 
 ```
