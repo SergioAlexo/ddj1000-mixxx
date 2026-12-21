@@ -285,7 +285,7 @@ Payload example:
 | 0–3 | track length (min, sec, ms u16 LE) | confirmed |
 | 4–5 | `0a 00` = 10 entries, u16 LE (count is probable) | capture |
 | 6–55 | 10 × 5-byte entries `[min][sec][ms u16 LE][flag]`; an unused entry is `9e 2f 27 01 00` | confirmed (2026-12-20, `pads-playing`) |
-| entry byte 4 | `00`, or `80` while the unit's LED `0x50` (deck channel) is lit for that cue — the cue the playhead is on or just jumped to (toggled 3 times as the user stepped through cues) | capture; exact trigger unverified |
+| entry byte 4 | `00`, or `80` at the moments LED `0x50` (SHIFT + 4 BEAT LOOP) lights on that deck (toggled 3 times in the capture); may mean a loop running from that cue | capture; meaning unverified |
 
 Entries are the track's **memory cues**, sorted by time, up to 10; deleting one removes it and shifts the rest up.
 Sent on load and again on every change (like `0x30`). No colour, no loop end. An empty list is the all-`9e 2f 27 01 00`

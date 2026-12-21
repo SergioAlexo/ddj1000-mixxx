@@ -78,17 +78,17 @@ are equal for 14 colours and differ for two:
 ## Memory cues (`pads-playing`, 2026-12-20)
 Memory cues are not on the pads. rekordbox sends them in the jog screens' `0x2D` packet (see `PROTOCOL_REFERENCE.md`
 §3.5): up to 10 entries `[min][sec][ms u16][flag]`, sorted, re-sent on every add/remove. No colour. The entry flag is
-`80` while the deck's LED note `0x50` is lit for it.
+`80` at the moments LED note `0x50` (SHIFT + 4 BEAT LOOP) lights on that deck, so it may mean "a loop is running from this cue"; not verified.
 
 ## Transport, loop and sync LEDs (`pads-playing`, deck channels 0x90-0x93, values 0 or 127 only)
-Every one of these is plain on/off; none takes a colour. Notes (Pioneer's names where the mapping already uses them):
+Every one of these is plain on/off; none takes a colour. Notes (names from the Mixxx mapping's `deckNote` table; an earlier version of this table and of the older notes had 0x0B/0x0C the wrong way round):
 
 | Note | Button (names from the mapping's `deckNote` table) | Seen |
 |---|---|---|
 | 0x0B | CUE | toggles with cue/playback; 0x47 repeats it exactly (same count and times) |
 | 0x0C | PLAY / PAUSE | toggles with playback; blinks with CUE when no track is loaded |
 | 0x10 / 0x11 / 0x14 | LOOP IN / LOOP OUT / 4 BEAT LOOP | change in the loop sections of the session (about 104-108 s on deck 1, 182-233 s on deck 3) |
-| 0x4D / 0x50 | LOOP OUT / 4 BEAT LOOP with SHIFT | change with the shifted loop functions; 0x50 also lights with the memory cue flag above |
+| 0x4D / 0x50 | LOOP OUT / 4 BEAT LOOP with SHIFT | change with the shifted loop functions; 0x50 also coincides with the memory cue flag above |
 | 0x58 | BEAT SYNC | toggles on and off during the sync steps |
 | 0x5C | SYNC leader (MASTER) | on at 52 s, off at 143 s, on at 236 s, off at 276 s on deck 1 (the deck that is master) |
 | 0x1E 0x20 0x22 (deck 1), 0x1B (deck 3) | pad mode buttons | 59 on a mode change (not 127, see above) |
@@ -109,3 +109,18 @@ effect of the unit. The Mixxx mapping still sends it; harmless.
 ## Not yet captured
 * Loops saved to a pad (`type 4`) and their orange/colour. (Hot cue palette and memory cues: done, see above; still missing the hue name of each swatch.)
 * Keyboard mode, loaded-sampler states, pad FX pressed state.
+
+## Mixxx mapping vs these LED writes (checked against `Pioneer-DDJ-1000-scripts.js`, branch `ddj-1000-jog-displays`)
+| LED | rekordbox (capture) | Mixxx mapping | Result |
+|---|---|---|---|
+| PLAY 0x0B and SHIFT 0x47 | same pattern on both | `updatePlayLed` lights both: on while playing, blinks (500 ms indicator) while paused with a track | matches |
+| CUE 0x0C and 0x48 | 0x0C follows the cue; 0x48 never written | `cue_indicator` drives 0x0C and 0x48 | extra 0x48 is harmless |
+| LOOP IN 0x10 / OUT 0x11 and SHIFT 0x4C / 0x4D | 0x10, 0x11, 0x4D written; 0x4C never seen | all four lit, blink while a loop runs | 0x4C extra; blink behaviour consistent with the 104-108 s section |
+| 4 BEAT LOOP 0x14 / 0x50 | both change with loops | lit while a loop runs, else off | consistent |
+| BEAT SYNC 0x58 | toggles with SYNC | `sync_enabled` | matches |
+| SYNC leader 0x5C | on for the master deck only | `deck === master` | matches |
+| Mode buttons (0x1B 0x1E 0x20 0x22 ...) | **59** | **127** (`deckLed` sends 0x7F) | differs: the unit switches mode either way, the brightness of 59 vs 127 is not compared |
+| 0x63 (32 at init), 0x6B (30) | written at init | not found in the mapping | unexplained, probably not needed |
+| 0x13, 0x24, 0x25, 0x29, 0x2C, 0x2D, 0x31 on deck channels | written during the session (pad-press echoes?) | not sent | unexplained |
+
+Not checked: the actual brightness/blink timing on the unit, only the code paths.
