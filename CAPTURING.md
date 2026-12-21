@@ -101,9 +101,7 @@ README): `ddj_jog_live.py` with `python-rtmidi`, `hidapi` and `sounddevice`.
 - **HID IN report**: decoding its unknown bytes (see
   [`PROTOCOL_REFERENCE.md`](PROTOCOL_REFERENCE.md) §4) needs a capture with
   notes of each jog turn and touch, one at a time.
-- **Hot-cue colours**: only two of rekordbox's palette colours (22 and 37) have
-  been captured. Stepping pad 1 through all 16 palette colours would give the full
-  table ([`REKORDBOX_LEDS.md`](REKORDBOX_LEDS.md)).
+- **Hot-cue colours**: done (2026-12-20, [`REKORDBOX_LEDS.md`](REKORDBOX_LEDS.md)); hue names of the 16 swatches still to match by eye.
 - Startup messages `9F 41`–`4E` and `BF 41`–`4A` are undocumented. (`9F 40 7F`
   is the one that takes the jog off the logo; the others are not needed for it.)
 - Loops, memory cues, KEYBOARD mode and loaded-sampler states are not in any
