@@ -272,7 +272,7 @@ Column (7 bytes):
 | 5 | height B, 0–40 px (≤ A) | confirmed |
 | 6 | preset colour 0–7 (when colour A = 0) | confirmed |
 
-### 3.5 `0x2D` — cue info (1 packet)
+### 3.5 `0x2D` — memory cue list (1 packet)
 
 Payload example:
 
@@ -284,9 +284,13 @@ Payload example:
 |---|---|---|
 | 0–3 | track length (min, sec, ms u16 LE) | confirmed |
 | 4–5 | `0a 00` = 10 entries, u16 LE (count is probable) | capture |
-| 6–55 | 10 × 5-byte entries, always `9e 2f 27 01 00` | unknown |
+| 6–55 | 10 × 5-byte entries `[min][sec][ms u16 LE][flag]`; an unused entry is `9e 2f 27 01 00` | confirmed (2026-12-20, `pads-playing`) |
+| entry byte 4 | `00`, or `80` while the unit's LED `0x50` (deck channel) is lit for that cue — the cue the playhead is on or just jumped to (toggled 3 times as the user stepped through cues) | capture; exact trigger unverified |
 
-Never differs between tracks except the length. Replay verbatim.
+Entries are the track's **memory cues**, sorted by time, up to 10; deleting one removes it and shifts the rest up.
+Sent on load and again on every change (like `0x30`). No colour, no loop end. An empty list is the all-`9e 2f 27 01 00`
+block seen in every earlier capture, which is why it looked constant. Example: deck 3 with cues at 0:07.855, 0:19.028,
+0:22.338, 0:26.890 gives the first four entries `00 07 57 03 00 | 00 13 1c 00 00 | 00 16 52 01 00 | 00 1a 7a 03 00`.
 `tools/jog_transfers.py` calls this type "preview" and §5 of the jog doc
 mentions a "preview" on load — this is the same message (see §5 below).
 
@@ -341,7 +345,6 @@ each jog, press SLIP, change decks one at a time.
 **Messages whose content is unknown**
 
 - HID IN report bytes 2–9, 11–14 (§4) — the only message from the unit we cannot read.
-- `0x2D` entries (`9e 2f 27 01 00` × 10).
 
 **Unknown bytes in known messages**
 

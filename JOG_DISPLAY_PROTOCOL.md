@@ -207,7 +207,7 @@ byte 6..  payload; payloads are concatenated across packets, last one zero-padde
 | `0x2B` artwork | 27–34 pkts | u16 LE length, then a baseline **JPEG, 80×80** (≤ 10240 bytes). |
 | `0x2F` beat grid | 1 + ⌈(4·count − 56) / 58⌉ pkts | u16 LE count, then count × 4 bytes: `beat-in-bar` (1..4), `position_ms` (u24 LE). **Every packet carries 58 payload bytes**: packet 1 = count (bytes 6–7) + beats 1–14 (bytes 8–63); packet n ≥ 2 = beat data at offset 58n − 60 (LCD_M `task_hid` `/` handler; rekordbox: 305 beats → 22 packets, beat 15 opens packet 2). Packing only 50 beat bytes into packet 1 shifts every later beat and the unit draws no beat ruler. The jog draws the **beat ruler** under the waveform from it (§4, byte 2). |
 | `0x2C` waveform | 73 pkts, 4201 B | 1 flag byte, then **600 columns × 7 bytes** (see below). |
-| `0x2D` cue info | 1 pkt | **track length** (4-byte time, see `0x21`) + `0a 00` + ten × `9e 2f 27 01 00` (identical in every capture; meaning unknown, replay verbatim). Sent right after `0x30`. |
+| `0x2D` memory cues | 1 pkt | **track length** (4-byte time, see `0x21`) + `0a 00` + ten 5-byte entries `[min][sec][ms u16 LE][flag]`, the track's memory cues in time order; unused entries are `9e 2f 27 01 00` (all of them when there are none, which is what every earlier capture showed). Flag `80` marks the cue the playhead is on. Sent right after `0x30` and again on every change. |
 | `0x30` hot-cue list | 2 pkts | **track length** (4-byte time) + **16 slots × 6 bytes** `[01][colour][4-byte time]`; empty slot = zeros. Colour = unit pad-colour number (rekordbox default green `0x16`). Sent after the beat grid on every load **and again on every cue change**. |
 
 ### `0x2C` waveform column (7 bytes) — decoded

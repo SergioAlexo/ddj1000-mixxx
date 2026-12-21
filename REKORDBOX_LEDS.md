@@ -75,15 +75,37 @@ are equal for 14 colours and differ for two:
 * Other new values: Beat Loop pressed 100->37 (page 1), 102->39 (page 2); Sampler loaded 109, empty 63,
   pressed/playing 109->45; PAD FX 1 pressed = idle minus 64; KEYBOARD (SHIFT channel) 1, 37, 42, 63, 64, 127.
 
-## PAD FX 1 light effect (`pads-colours`, 2026-12-20)
-Each press of PAD FX 1 **pad 4 or pad 8** (the right-hand pad of each row, on both pages, both decks: confirmed again
-in `pads-playing`, 16 of 16 presses) makes rekordbox send
-`9F 2A 7F` (pads, channel 0x97) or `9F 2B 7F` (SHIFT pads, channel 0x99) on top of the pad's own LED write. No other
-FX pad does, and nothing in the HID traffic changes. Channel 0x9F is the unit's own animation channel (0x00 = jog ring
-load animation), so this is the unit's built-in effect. Not in Pioneer's MIDI list. What it looks like on the unit is
-still to be checked by eye: close rekordbox and run `python tools/midi_send.py 9F 2A 7F`.
+## Memory cues (`pads-playing`, 2026-12-20)
+Memory cues are not on the pads. rekordbox sends them in the jog screens' `0x2D` packet (see `PROTOCOL_REFERENCE.md`
+§3.5): up to 10 entries `[min][sec][ms u16][flag]`, sorted, re-sent on every add/remove. No colour. The entry flag is
+`80` while the deck's LED note `0x50` is lit for it.
+
+## Transport, loop and sync LEDs (`pads-playing`, deck channels 0x90-0x93, values 0 or 127 only)
+Every one of these is plain on/off; none takes a colour. Notes (Pioneer's names where the mapping already uses them):
+
+| Note | Button (names from the mapping's `deckNote` table) | Seen |
+|---|---|---|
+| 0x0B | CUE | toggles with cue/playback; 0x47 repeats it exactly (same count and times) |
+| 0x0C | PLAY / PAUSE | toggles with playback; blinks with CUE when no track is loaded |
+| 0x10 / 0x11 / 0x14 | LOOP IN / LOOP OUT / 4 BEAT LOOP | change in the loop sections of the session (about 104-108 s on deck 1, 182-233 s on deck 3) |
+| 0x4D / 0x50 | LOOP OUT / 4 BEAT LOOP with SHIFT | change with the shifted loop functions; 0x50 also lights with the memory cue flag above |
+| 0x58 | BEAT SYNC | toggles on and off during the sync steps |
+| 0x5C | SYNC leader (MASTER) | on at 52 s, off at 143 s, on at 236 s, off at 276 s on deck 1 (the deck that is master) |
+| 0x1E 0x20 0x22 (deck 1), 0x1B (deck 3) | pad mode buttons | 59 on a mode change (not 127, see above) |
+
+What each toggle means (for example "lit while the loop runs") was inferred from the times, not tested one control at a
+time; confirm with a capture that notes each press.
+
+Not compared yet with what the Mixxx mapping sends for these; check `PioneerDDJ1000.unitNote` and the deck LED code.
+
+## PAD FX 1 right-hand pads: `9F 2A` / `9F 2B` (no visible effect on the unit)
+Each press of PAD FX 1 **pad 4 or pad 8** (both pages, both decks; 16 of 16 presses in `pads-playing`) makes rekordbox
+send `9F 2A 7F` (pad channels 0x97/0x98) or `9F 2B 7F` (SHIFT pads, 0x99/0x9A), once, with no off message, on top of
+the pad's own LED write. **Sending it to the unit does nothing visible** (tried cold, with a matching `00`, and by
+replaying the recorded start-up and the pad 4/8 presses). The jog-screen status packets and the pad LED sequence around
+those presses are the same as for the other FX pads. So it is probably a notice for rekordbox's own screen effect, not an
+effect of the unit. The Mixxx mapping still sends it; harmless.
 
 ## Not yet captured
-* Memory cues, loops. (Hot cue palette: done, see above; still missing the hue name of each swatch.)
+* Loops saved to a pad (`type 4`) and their orange/colour. (Hot cue palette and memory cues: done, see above; still missing the hue name of each swatch.)
 * Keyboard mode, loaded-sampler states, pad FX pressed state.
-* Where the CUE/PLAY/SYNC/LOOP LEDs go when a track plays (little data in this run).
