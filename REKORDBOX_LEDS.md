@@ -58,27 +58,26 @@ Observations
 * Deck 1 and deck 2 pad channels always receive identical writes in this capture (0x97 = 0x98), the SHIFT channels
   (0x99-0x9E) are only touched at init and for the key-shift pads.
 
-## Hot cue palette (captures `pads-colours` 2026-12-20 and `palette` 2026-12-20, rekordbox 7.2.19)
-rekordbox has 16 hot cue colours. Each is sent twice: as the pad LED colour number (note-on on 0x97/0x98, pads 1-16 =
-notes 0x00-0x0F) and as the colour byte of the jog-screen hot-cue list (`0x30`, `0x21` byte 59). The two numbers are
-equal for 13 colours and differ by 1-2 for three:
+## Hot cue palette (captures `palette` and `pads-playing`, 2026-12-20, rekordbox 7.2.19)
+rekordbox has 16 hot cue colours. Each is sent as the pad LED colour number (note-on on the deck's pad channels, pads
+1-16 = notes 0x00-0x0F) and as the colour byte of the jog-screen hot-cue list (`0x30`, `0x21` byte 59). The numbers
+are equal for 14 colours and differ for two:
 
-| Pad LED | 1 | 5 | 9 | 14 | 18 | 22 | 26 | 30 | 34 | 37 | 39 | 42 | 45 | 49 | 56 | 60 |
+| Pad LED | 1 | 5 | 9 | 14 | 18 | 22 | 26 | 30 | 34 | 39 | 42 | 45 | 49 | 56 | 60 | 62 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Jog list / `0x21` | 1 | 5 | 9 | 14 | 18 | 22 | 26 | 30 | **32** | **36** | **38** | 42 | 45 | 49 | 56 | 60 |
+| Jog list / `0x21` | 1 | 5 | 9 | 14 | 18 | 22 | 26 | 30 | **32** | **38** | 42 | 45 | 49 | 56 | 60 | 62 |
 
-* 22 is the rekordbox default (green). The order above is ascending colour number; which swatch is which hue still has
-  to be read off the rekordbox picker (not in the data). Picker order seen on the jog list: 45 42 38 32 30 26 22 18 14
-  9 5 60 56 49 1 (36 was seen only in the first capture).
-* Pad and jog numbers for one colour are not always equal, so send the pad column to the pads and the jog column to
-  the jog screens.
-* Pad channels 0x97 and 0x98 get identical writes; 0x99-0x9E never receive hot cue colours.
-* Other new values from `pads-colours`: Beat Loop pressed 100->37 (page 1), 102->39 (page 2); Sampler loaded 109,
-  empty 63, pressed/playing 109->45; PAD FX 1 pressed = idle minus 64 (also 22, 5, 56 for pages 1-2 pad 2/5/6);
-  KEYBOARD mode on 0x99: 1, 37, 42, 63, 64, 127.
+* 22 is the default (green). Which swatch is which hue still has to be read off the rekordbox picker.
+* Pad **37** (jog **36**) is not one of the 16: it appeared once, on two cues in the first capture (probably a saved
+  loop, the orange of the mapping). An earlier version of this note listed it as the 16th colour; the 16th is **62**.
+* Decks 3 and 4 do light hot cues, on channels 0x9B/0x9C (deck 3) and presumably 0x9D/0x9E (deck 4); the first capture
+  only had no cues on them.
+* Other new values: Beat Loop pressed 100->37 (page 1), 102->39 (page 2); Sampler loaded 109, empty 63,
+  pressed/playing 109->45; PAD FX 1 pressed = idle minus 64; KEYBOARD (SHIFT channel) 1, 37, 42, 63, 64, 127.
 
 ## PAD FX 1 light effect (`pads-colours`, 2026-12-20)
-Each press of PAD FX 1 **pad 4 or pad 8** (the right-hand pad of each row, on both pages) makes rekordbox send
+Each press of PAD FX 1 **pad 4 or pad 8** (the right-hand pad of each row, on both pages, both decks: confirmed again
+in `pads-playing`, 16 of 16 presses) makes rekordbox send
 `9F 2A 7F` (pads, channel 0x97) or `9F 2B 7F` (SHIFT pads, channel 0x99) on top of the pad's own LED write. No other
 FX pad does, and nothing in the HID traffic changes. Channel 0x9F is the unit's own animation channel (0x00 = jog ring
 load animation), so this is the unit's built-in effect. Not in Pioneer's MIDI list. What it looks like on the unit is
