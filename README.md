@@ -46,6 +46,7 @@ The ordinary MIDI controls (buttons, knobs, faders, LEDs) are in AlphaTheta's
 |---|---|---|
 | `tools/ddj_jog_live.py` | macOS, Windows* | Reference driver: full unlock chain + a generated waveform on one jog. `python tools/ddj_jog_live.py --deck 1 --pattern square --hold 60` |
 | `tools/ddj_cert.py` | any | Handshake crypto; run it for a self-test. |
+| `tools/test_jog_lib.js` | any | Self-test of the Mixxx mapping's `Pioneer-DDJ-1000-jog-lib.js` (handshake + packet builders): `node tools/test_jog_lib.js [path/to/jog-lib.js]`. |
 | `tools/ddj_jog.py` | any | HID packet builders; `python tools/ddj_jog.py selftest`. |
 | `tools/ddj_jog_initdata.py` | any | Bundled init data used by `ddj_jog_live.py`. |
 | `tools/protocol_flyer.py` | any | Draws the one-page protocol diagram, `docs/protocol.svg`. `python tools/protocol_flyer.py` |
